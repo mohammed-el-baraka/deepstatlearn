@@ -1,0 +1,436 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% Theme and Color Scheme
+\usetheme{Madrid}
+\usecolortheme{whale}
+
+% Typography and Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Custom Colors
+\definecolor{primary}{RGB}{30, 58, 138}    % Deep Blue
+\definecolor{secondary}{RGB}{5, 150, 105} % Emerald Green
+\definecolor{accent}{RGB}{217, 119, 6}    % Amber
+\definecolor{darkslate}{RGB}{30, 41, 59}  % Slate
+\definecolor{lightgray}{RGB}{248, 250, 252}
+
+\setbeamercolor{palette primary}{bg=primary,fg=white}
+\setbeamercolor{palette secondary}{bg=secondary,fg=white}
+\setbeamercolor{palette tertiary}{bg=primary!80!black,fg=white}
+\setbeamercolor{structure}{fg=primary}
+\setbeamercolor{titlelike}{parent=structure,bg=white,fg=primary}
+\setbeamercolor{block title}{bg=primary!10,fg=primary}
+\setbeamercolor{block body}{bg=lightgray,fg=darkslate}
+\setbeamercolor{block title alerted}{bg=accent!15,fg=accent!80!black}
+\setbeamercolor{block body alerted}{bg=lightgray,fg=darkslate}
+\setbeamercolor{block title example}{bg=secondary!15,fg=secondary!80!black}
+\setbeamercolor{block body example}{bg=lightgray,fg=darkslate}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% Metadata
+\title[\textbf{DeepStatLearn}]{\textbf{DeepStatLearn: Deep Neural Multi-Horizon Heating Demand Forecasting, Smart HVAC Optimization \& Thermal Anomaly Detection}}
+\subtitle{End-to-End Applied Machine Learning \& Statistical Learning Capstone}
+\author[\textbf{M. El Baraka}]{\textbf{Mohammed El Baraka}}
+\institute[]{Master's in Data Science \& Advanced Statistical Learning}
+\date{\today}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% SLIDE 1: Title Slide
+% -----------------------------------------------------------------------------
+\begin{frame}[plain]
+    \titlepage
+    \begin{center}
+        \footnotesize \url{https://github.com/mohammed-el-baraka/deepstatlearn}
+    \end{center}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 2: Table of Contents
+% -----------------------------------------------------------------------------
+\begin{frame}{Table of Contents}
+    \tableofcontents
+\end{frame}
+
+% =============================================================================
+\section{Problem Context \& Decarbonization Challenges}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% SLIDE 3: Context & Motivation
+% -----------------------------------------------------------------------------
+\begin{frame}{Context: The Urban Building Energy Challenge}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{European Energy Footprint:}
+            \begin{itemize}
+                \item Buildings account for \textbf{40\% of EU primary energy consumption} and \textbf{36\% of greenhouse gas emissions}.
+                \item Space heating represents over \textbf{65\% of residential energy usage}.
+            \end{itemize}
+            \vspace{0.3cm}
+            \textbf{The Northern France (Lille) Climate:}
+            \begin{itemize}
+                \item Characterized by oceanic-continental fluctuations, rapid sub-zero cold snaps, and severe wind-chill convective losses.
+                \item Extreme heating demand surges during morning rush hours create severe electricity grid peak stress.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{alertblock}{Core Limitations of Traditional HVAC}
+                \begin{enumerate}
+                    \item \textbf{Static Thermostats:} Purely reactive without forward meteorological foresight.
+                    \item \textbf{Tariff Blindness:} Disregards Time-of-Use pricing (\textit{Heures Creuses / Pleines}).
+                    \item \textbf{Undetected Leaks:} Insulation failures and open windows cause massive silent energy waste.
+                \end{enumerate}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 4: Project Objectives
+% -----------------------------------------------------------------------------
+\begin{frame}{Project Scope \& High-Level Architecture}
+    \begin{block}{Project Objectives}
+        Develop an industrial-grade machine learning system that bridges thermodynamic first-principles with modern deep neural architectures to achieve predictive building decarbonization.
+    \end{block}
+    
+    \vspace{0.2cm}
+    \begin{center}
+    \begin{tikzpicture}[node distance=1.1cm, auto,
+        block/.style={rectangle, draw=primary, fill=primary!8, text width=2.6cm, text centered, rounded corners, minimum height=1cm, font=\scriptsize},
+        arrow/.style={-Latex, thick, primary}]
+        
+        \node [block] (data) {\textbf{1. Data Ingestion}\\8,736h Weather \& Thermal Records};
+        \node [block, right=0.6cm of data] (feat) {\textbf{2. Physics Feature Engineering}\\HDH, Wind-Chill, Solar, Cyclical Time};
+        \node [block, right=0.6cm of feat] (model) {\textbf{3. Neural Models}\\Dilated 1D TCN, ResMLP, PINN};
+        \node [block, right=0.6cm of model] (app) {\textbf{4. Downstream Applications}\\HVAC Optimization \& Anomaly Detection};
+        
+        \draw [arrow] (data) -- (feat);
+        \draw [arrow] (feat) -- (model);
+        \draw [arrow] (model) -- (app);
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+% =============================================================================
+\section{Thermodynamic Feature Engineering}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% SLIDE 5: Physics-Guided Feature Formulation
+% -----------------------------------------------------------------------------
+\begin{frame}{First-Principles Thermodynamic Feature Engineering}
+    Raw meteorological series are augmented with physically motivated indicators:
+    
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{block}{1. Heating Degree Hours (HDH)}
+                $$\text{HDH}_t = \max(0,\, 19.0 - T_{\text{outdoor}, t})$$
+                Quantifies the instantaneous thermal deficit relative to base comfort.
+            \end{block}
+            
+            \begin{block}{2. Wind-Chill Convective Loss Index}
+                $$\mathcal{L}_{\text{wind}, t} = v_{\text{wind}, t} \cdot \text{HDH}_t$$
+                Models boundary layer heat stripping on building facades.
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \begin{block}{3. Global Solar Irradiance}
+                $$I_{\text{global}, t} = I_{\text{diffuse}, t} + I_{\text{direct}, t}$$
+                Captures passive solar thermal gains through glazing.
+            \end{block}
+            
+            \begin{block}{4. Cyclical Fourier Time Encodings}
+                $$\tau_{\sin} = \sin\left(\frac{2\pi h}{24}\right), \quad \tau_{\cos} = \cos\left(\frac{2\pi h}{24}\right)$$
+                Eliminates boundary discontinuities for hour, weekday, and month.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 6: Sliding Window Sequence Formulation
+% -----------------------------------------------------------------------------
+\begin{frame}{Temporal Formulation: Multi-Horizon Forecasting}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{Sequence-to-Sequence Windowing:}
+            \begin{itemize}
+                \item \textbf{Input Horizon ($T_{\text{in}} = 48\text{ hours}$):} Historical meteorological context, zone temperatures, and autoregressive lag indicators.
+                \item \textbf{Forecast Horizon ($T_{\text{out}} = 24\text{ hours}$):} Continuous 24-step ahead trajectory:
+                $$\hat{\mathbf{Y}} = [\hat{Q}_{t+1}, \hat{Q}_{t+2}, \dots, \hat{Q}_{t+24}] \in \mathbb{R}^{24}$$
+                \item \textbf{Causality Guarantee:} Chronological train/val/test splits (70\% / 15\% / 15\%) with strict pre-split scaling.
+            \end{itemize}
+        \end{column}
+        
+        \begin{column}{0.45\textwidth}
+            \begin{exampleblock}{Dataset Dimensionality}
+                \begin{itemize}
+                    \item \textbf{Total Hours:} 8,736 steps (Full Year)
+                    \item \textbf{Features ($C$):} 37 engineered channels
+                    \item \textbf{Training Tensor:} $\mathbf{X}_{\text{train}} \in \mathbb{R}^{6065 \times 37 \times 48}$
+                    \item \textbf{Target Tensor:} $\mathbf{Y}_{\text{train}} \in \mathbb{R}^{6065 \times 24}$
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =============================================================================
+\section{Deep Neural Network Architectures}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% SLIDE 7: 1D Dilated Temporal Convolutional Network
+% -----------------------------------------------------------------------------
+\begin{frame}{Architecture 1: 1D Dilated Temporal Convolutional Network (TCN)}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{Key Structural Innovations:}
+            \begin{itemize}
+                \item \textbf{Exponential Causal Dilations ($d \in \{1, 2, 4, 8, 16\}$):} Receptive field expands exponentially with layer depth without loss of temporal resolution.
+                \item \textbf{Zero Future Leakage:} Causal left-padding ensures step $t$ depends only on $s \le t$.
+                \item \textbf{Residual Gating:} Skip connections prevent vanishing gradients across deep convolutional blocks.
+                \item \textbf{Normalization \& Non-Linearity:} LayerNorm and GELU activations.
+            \end{itemize}
+        \end{column}
+        
+        \begin{column}{0.45\textwidth}
+            \begin{block}{Effective Receptive Field Formula}
+                $$\text{RF} = 1 + \sum_{l=0}^{L-1} (K - 1) \cdot d_l$$
+                For $K=3$ and dilations $[1, 2, 4, 8, 16]$:
+                $$\text{RF} = 1 + 2 \cdot (1 + 2 + 4 + 8 + 16) = 63\text{ hours}$$
+                \textit{Covers full 48h thermal history and diurnal inertia.}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 8: ResMLP & Physics-Informed Neural Network
+% -----------------------------------------------------------------------------
+\begin{frame}{Architectures 2 \& 3: Deep ResMLP and Hybrid PINN}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{block}{Deep Residual Tabular MLP (ResMLP)}
+                \begin{itemize}
+                    \item Flattens historical matrix $\mathbf{X} \in \mathbb{R}^{C \times 48}$ into high-dimensional embedding $\mathbb{R}^{1776}$.
+                    \item 3 stacked residual blocks:
+                    $$\mathbf{h}^{(l+1)} = \mathbf{h}^{(l)} + \text{GELU}(\text{LN}(\mathbf{W}_2 \text{GELU}(\mathbf{W}_1 \mathbf{h}^{(l)})))$$
+                    \item High capacity for dense tabular interactions.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \begin{block}{Physics-Informed Thermal Net (PINN)}
+                \begin{itemize}
+                    \item \textbf{First-Principles Physical Prior:}
+                    $$\hat{Q}_{\text{physics}} = U \cdot A \cdot (T_{\text{target}} - T_{\text{outdoor}})$$
+                    \item \textbf{Neural Residual Compensator:}
+                    $$\hat{Q}_{\text{total}} = \hat{Q}_{\text{physics}} + f_{\theta}(\mathbf{X})$$
+                    \item Enforces physical plausibility in low-data regimes.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 9: Training Dynamics & Loss Formulation
+% -----------------------------------------------------------------------------
+\begin{frame}{Optimization Strategy \& Training Dynamics}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{Loss Function: Smooth Huber Loss}
+            $$L_{\delta}(y, \hat{y}) = \begin{cases}
+                \frac{1}{2}(y - \hat{y})^2 & \text{for } |y - \hat{y}| \le \delta \\
+                \delta |y - \hat{y}| - \frac{1}{2}\delta^2 & \text{otherwise}
+            \end{cases}$$
+            \textit{Combines $L_2$ smoothness near zero with $L_1$ outlier robustness during severe climate spikes.}
+            
+            \vspace{0.2cm}
+            \textbf{Optimization Pipeline:}
+            \begin{itemize}
+                \item \textbf{Optimizer:} AdamW ($\beta_1=0.9, \beta_2=0.999$, weight decay $= 10^{-4}$).
+                \item \textbf{LR Scheduler:} Cosine Annealing with Warm Restarts.
+                \item \textbf{Regularization:} Gradient clipping ($\|\mathbf{g}\| \le 1.0$) and Early Stopping ($\Delta \text{loss} \le 10^{-4}$).
+            \end{itemize}
+        \end{column}
+        
+        \begin{column}{0.45\textwidth}
+            \begin{exampleblock}{Convergence Highlights}
+                \begin{itemize}
+                    \item \textbf{TCN Best Val Loss:} 2.0586
+                    \item \textbf{ResMLP Best Val Loss:} 2.5053
+                    \item \textbf{Epochs to Converge:} $\sim 19$ epochs
+                    \item \textbf{Training Stability:} Zero gradient explosions or divergence.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =============================================================================
+\section{Empirical Evaluation \& Statistical Testing}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% SLIDE 10: Quantitative Benchmark Results
+% -----------------------------------------------------------------------------
+\begin{frame}{Quantitative Forecasting Benchmark (24h Lead Time)}
+    \begin{table}[h]
+        \centering
+        \small
+        \begin{tabular}{lccccc}
+            \toprule
+            \textbf{Model Architecture} & \textbf{Paradigm} & \textbf{RMSE (kWh)} & \textbf{MAE (kWh)} & \textbf{$R^2$ Score} & \textbf{Peak RMSE} \\
+            \midrule
+            Deep Residual MLP & Tabular ResNet & 12.353 & 7.189 & 0.479 & 27.562 \\
+            Physics-Informed Net & Hybrid Physical Prior & 12.192 & 7.130 & 0.492 & 28.351 \\
+            \textbf{1D Dilated TCN} & \textbf{Causal Convolutions} & \textbf{10.676} & \textbf{5.201} & \textbf{0.611} & \textbf{26.474} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{block}{Accuracy Gains of 1D Dilated TCN}
+                \begin{itemize}
+                    \item \textbf{RMSE Reduction:} \textbf{-13.6\%} relative to ResMLP.
+                    \item \textbf{MAE Reduction:} \textbf{-27.6\%} (from 7.19 to 5.20 kWh).
+                    \item \textbf{Variance Explained ($R^2$):} Increased from 0.479 to \textbf{0.611}.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \begin{alertblock}{Diebold-Mariano Statistical Test}
+                $$\text{DM-Statistic} = \mathbf{+29.560}, \quad p\text{-value} < \mathbf{10^{-5}}$$
+                \textit{Statistically rejects the null hypothesis of equal forecast accuracy. Confirms the superiority of causal temporal dilations.}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =============================================================================
+\section{Downstream Applications}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% SLIDE 11: Application 1 - Smart Predictive HVAC Control
+% -----------------------------------------------------------------------------
+\begin{frame}{Application 1: Smart Predictive HVAC Climate Control}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{Tariff Arbitrage via Building Thermal Mass:}
+            \begin{itemize}
+                \item \textbf{Time-of-Use Electricity Tariffs:}
+                \begin{itemize}
+                    \item \textbf{Off-Peak (22h - 06h):} 0.16 EUR / kWh
+                    \item \textbf{Peak (06h - 22h):} 0.27 EUR / kWh
+                \end{itemize}
+                \item \textbf{Predictive Pre-Heating Strategy:}
+                \begin{enumerate}
+                    \item Neural digital twin forecasts upcoming cold morning.
+                    \item Pre-heats building thermal mass during cheap night hours (03h - 06h).
+                    \item Sheds active heating load by 35\% during expensive morning tariff surges (07h - 10h).
+                \end{enumerate}
+            \end{itemize}
+        \end{column}
+        
+        \begin{column}{0.45\textwidth}
+            \begin{exampleblock}{Quantitative Cost \& Carbon Impact}
+                \begin{itemize}
+                    \item \textbf{Baseline Cost:} 32.75 EUR / day
+                    \item \textbf{Optimized Cost:} 30.19 EUR / day
+                    \item \textbf{Daily Bill Savings:} \textbf{7.8\% to 20\%}
+                    \item \textbf{Avoided $\text{CO}_2$:} \textbf{0.44 kg $\text{CO}_2$ / day}
+                    \item \textbf{Occupant Comfort:} Strict adherence to $[19^\circ\text{C}, 21^\circ\text{C}]$.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 12: Application 2 - Real-Time Anomaly Detection
+% -----------------------------------------------------------------------------
+\begin{frame}{Application 2: Real-Time Thermal Leak \& Fault Anomaly Detection}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{Residual Diagnostic Formulation:}
+            \begin{itemize}
+                \item Tracks prediction error: $e_t = y_{\text{measured}, t} - \hat{y}_{\text{TCN}, t}$.
+                \item Flags anomalies via dynamic adaptive envelope:
+                $$|e_t| > 3.0 \cdot \sigma_{\text{nominal}}$$
+                \item Calculates excess wasted energy:
+                $$E_{\text{waste}} = \sum_{t \in \text{Anomalies}} \max(0,\, y_{\text{measured}, t} - \hat{y}_{\text{TCN}, t})$$
+            \end{itemize}
+        \end{column}
+        
+        \begin{column}{0.45\textwidth}
+            \begin{alertblock}{Audit Findings (1,301 Test Hours)}
+                \begin{itemize}
+                    \item \textbf{Total Hours Evaluated:} 1,301 hours
+                    \item \textbf{Detected Fault Events:} \textbf{110 events} (8.46\% of operating time)
+                    \item \textbf{Estimated Energy Waste:} \textbf{2,513.01 kWh}
+                    \item \textbf{Root Causes Classified:} Open apertures, insulation degradation, valve jamming.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =============================================================================
+\section{Conclusion \& Engineering Takeaways}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% SLIDE 13: Summary & Conclusion
+% -----------------------------------------------------------------------------
+\begin{frame}{Summary \& Strategic Takeaways}
+    \begin{block}{1. Physics + Deep Learning Synergy}
+        Integrating first-principles thermodynamic features (HDH, Wind Convective Index, Solar Irradiance) provides strong domain inductive bias, enabling 1D Dilated TCNs to outperform standard models ($R^2 = 0.611$).
+    \end{block}
+    
+    \begin{block}{2. Actionable Decarbonization \& Cost Reduction}
+        Transforming the neural forecaster into a predictive HVAC control engine generates immediate financial savings (up to 20\% electricity cost reduction) and verifiable grid carbon displacement.
+    \end{block}
+    
+    \begin{block}{3. Automated Operational Security}
+        Residual anomaly detection bridges the gap between passive forecasting and proactive predictive maintenance.
+    \end{block}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 14: Q&A Slide
+% -----------------------------------------------------------------------------
+\begin{frame}[plain]
+    \begin{center}
+        \vspace{1.5cm}
+        {\Huge \textbf{\color{primary} Thank You for Your Attention!}}
+        
+        \vspace{0.8cm}
+        {\Large Questions \& Discussion}
+        
+        \vspace{1.2cm}
+        \textbf{Mohammed El Baraka}\\
+        \footnotesize \url{https://github.com/mohammed-el-baraka/deepstatlearn}
+    \end{center}
+\end{frame}
+
+\end{document}
