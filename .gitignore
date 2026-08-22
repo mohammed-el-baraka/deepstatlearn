@@ -20,3 +20,8 @@ ENV/
 # Temporary files
 *.tmp
 *.log
+
+# Classroom / Course archive folders
+Jour 1*/
+Jour 2*/
+sl.pdf
