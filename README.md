@@ -7,7 +7,7 @@
 [![Build Status](https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square)]()
 
 Applied Deep Statistical Learning & Machine Learning Project  
-Author: [Mohammed El Baraka](https://github.com/mohammed-el-baraka)  
+Author: [Mohammed El Baraka](https://github.com/mohammed-el-baraka) (EMINES – School of Industrial Management, Mohammed VI Polytechnic University - UM6P)  
 Repository: [https://github.com/mohammed-el-baraka/deepstatlearn](https://github.com/mohammed-el-baraka/deepstatlearn)
 
 ---
