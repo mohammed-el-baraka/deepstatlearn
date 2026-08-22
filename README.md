@@ -116,7 +116,7 @@ deepstatlearn/
 │   ├── models/                               # PyTorch checkpoints (best_tcn.pt, best_resmlp.pt, best_pinn.pt)
 │   ├── figures/                              # Generated publication figures
 │   └── energy_audit_report.json              # Complete automated JSON energy audit report
-├── presentation.tex                          # Beamer presentation source
+├── presentation.pdf                          # Compiled Beamer presentation slide deck
 ├── main.py                                   # End-to-end pipeline execution CLI
 ├── requirements.txt                          # Python dependencies
 ├── .gitignore                                # Git ignore rules
